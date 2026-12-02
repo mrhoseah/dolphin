@@ -39,10 +39,12 @@ import (
 	"github.com/mrhoseah/dolphin/pkg/database"
 	"github.com/mrhoseah/dolphin/pkg/logger"
 	"github.com/mrhoseah/dolphin/pkg/router"
+	"github.com/mrhoseah/dolphin/pkg/seeders"
 	"github.com/spf13/cobra"
 	"go.uber.org/zap"
 
 	"__MODULE__/bootstrap"
+	_ "__MODULE__/database/seeders" // seeders register themselves in init()
 )
 
 func main() {
@@ -97,7 +99,32 @@ func main() {
 			}
 		},
 	}
-	rootCmd.AddCommand(serveCmd)
+	routesCmd := &cobra.Command{
+		Use:   "routes",
+		Short: "List registered routes",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			routes, err := r.Routes()
+			if err != nil {
+				return err
+			}
+			for _, rt := range routes {
+				fmt.Printf("%-7s %s\n", rt.Method, rt.Path)
+			}
+			return nil
+		},
+	}
+
+	seedCmd := &cobra.Command{
+		Use:   "db:seed",
+		Short: "Run database seeders",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			only, _ := cmd.Flags().GetString("class")
+			return seeders.RunAll(database.GetDB(db), only)
+		},
+	}
+	seedCmd.Flags().String("class", "", "Run only this seeder (and its dependencies)")
+
+	rootCmd.AddCommand(serveCmd, routesCmd, seedCmd)
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)
 	}

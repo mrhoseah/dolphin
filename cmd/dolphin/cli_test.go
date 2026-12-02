@@ -54,3 +54,17 @@ func TestAppModule(t *testing.T) {
 		})
 	}
 }
+
+func TestStoragePathStaysInsideRoot(t *testing.T) {
+	for in, want := range map[string]string{
+		"docs/a.txt":      "docs/a.txt",
+		"../../.env":      ".env",
+		"/etc/passwd":     "etc/passwd",
+		"a/../../b/c.txt": "b/c.txt",
+	} {
+		got, err := storagePath(in)
+		if err != nil || got != want {
+			t.Errorf("storagePath(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+}

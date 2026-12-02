@@ -336,11 +336,19 @@ func (g *Generator) CreateRepository(name string) error {
 		return err
 	}
 
+	// The repository is typed on models.<Name>; create the model if it is
+	// missing so the app still compiles.
+	if _, err := os.Stat(filepath.Join("app", "models", strings.ToLower(name)+".go")); os.IsNotExist(err) {
+		if err := g.CreateModel(name); err != nil {
+			return fmt.Errorf("failed to create model: %w", err)
+		}
+	}
+
 	filename := fmt.Sprintf("%s.go", strings.ToLower(name))
 	filepath := filepath.Join(repositoriesDir, filename)
 	content := g.generateRepositoryContent(name)
 
-	return os.WriteFile(filepath, []byte(content), 0644)
+	return g.writeGoFile(filepath, content)
 }
 
 // CreateAPIController generates an API-specific controller
@@ -354,7 +362,7 @@ func (g *Generator) CreateAPIController(name string) error {
 	filepath := filepath.Join(controllersDir, filename)
 	content := g.generateAPIControllerContent(name)
 
-	return os.WriteFile(filepath, []byte(content), 0644)
+	return g.writeGoFile(filepath, content)
 }
 
 // CreatePostmanCollection generates a Postman collection for API testing
@@ -383,7 +391,7 @@ func (g *Generator) CreateProvider(name, providerType string, priority int) erro
 	filepath := filepath.Join(providersDir, filename)
 	content := g.generateProviderContent(name, providerType, priority)
 
-	return os.WriteFile(filepath, []byte(content), 0644)
+	return g.writeGoFile(filepath, content)
 }
 
 // createHTMXView creates a specific HTMX view
@@ -410,7 +418,7 @@ func (g *Generator) CreateController(name string) error {
 	// Generate controller content
 	content := g.generateControllerContent(name)
 
-	return os.WriteFile(filepath, []byte(content), 0644)
+	return g.writeGoFile(filepath, content)
 }
 
 // CreateModel generates a new model
@@ -428,7 +436,7 @@ func (g *Generator) CreateModel(name string) error {
 	// Generate model content
 	content := g.generateModelContent(name)
 
-	return os.WriteFile(filepath, []byte(content), 0644)
+	return g.writeGoFile(filepath, content)
 }
 
 // CreateMigration generates a new migration
@@ -447,7 +455,7 @@ func (g *Generator) CreateMigration(name string) error {
 	// Generate migration content
 	content := g.generateMigrationContent(name)
 
-	return os.WriteFile(filepath, []byte(content), 0644)
+	return g.writeGoFile(filepath, content)
 }
 
 // CreateMiddleware generates a new middleware
@@ -465,7 +473,7 @@ func (g *Generator) CreateMiddleware(name string) error {
 	// Generate middleware content
 	content := g.generateMiddlewareContent(name)
 
-	return os.WriteFile(filepath, []byte(content), 0644)
+	return g.writeGoFile(filepath, content)
 }
 
 // generateControllerContent creates controller template
@@ -735,6 +743,11 @@ func (g *Generator) CreateNewApp(appName, module, frontend string, includeAuth b
 	// Create bootstrap routes (pass includeAuth flag)
 	if err := g.createBootstrapRoutes(includeAuth, module); err != nil {
 		return fmt.Errorf("failed to create bootstrap routes: %w", err)
+	}
+
+	// Seeders package (imported by main.go; make:seeder adds files here)
+	if err := writeNewFile("database/seeders/seeders.go", "// Package seeders holds the app's database seeders.\n// Create one with: dolphin make:seeder <Name>\npackage seeders\n", false); err != nil {
+		return fmt.Errorf("failed to create seeders package: %w", err)
 	}
 
 	// Include auth if requested

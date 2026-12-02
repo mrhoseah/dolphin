@@ -125,9 +125,20 @@ func isReactApp() bool {
 	return err == nil && strings.Contains(string(pkg), `"react"`)
 }
 
-// notImplemented reports a command that is declared but not built yet, and
-// exits non-zero so scripts do not mistake it for success.
-func notImplemented(name string) {
-	fmt.Fprintf(os.Stderr, "❌ '%s' is not implemented yet. Contributions welcome: https://github.com/mrhoseah/dolphin\n", name)
-	os.Exit(1)
+// needsConfig reports whether a command reads the app configuration.
+// Generators, app-delegating commands and key:generate do not.
+func needsConfig(cmd *cobra.Command) bool {
+	name := cmd.Name()
+	if strings.HasPrefix(name, "make:") {
+		return false
+	}
+	switch name {
+	case "new", "key:generate", "storage:link", "route:list", "db:seed",
+		"update", "help", "completion", "list", "put", "get":
+		// storage list/put/get use the fixed storage/app root.
+		return cmd.Parent() != nil && cmd.Parent().Name() == "cache"
+	case "serve":
+		return appModule() == "" // inside an app, the app loads its own config
+	}
+	return true
 }

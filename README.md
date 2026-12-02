@@ -697,29 +697,28 @@ dolphin swagger
 # Generate Postman collection for API testing
 dolphin postman:generate
 
-# Cache management
-dolphin cache:clear
-dolphin cache:get <key>
-dolphin cache:put <key> <value>
+# Cache management (Redis driver; the memory cache lives inside the running app)
+dolphin cache clear
+dolphin cache get <key>
+dolphin cache put <key> <value> [--ttl 10m]
 
-# Storage management
-dolphin storage:link                    # Create storage symlink (public/storage → storage/app/public)
-dolphin storage:list [path]
-dolphin storage:put <local-path> <remote-path>
-dolphin storage:get <remote-path> <local-path>
-
-# Event management
-dolphin event:list
-dolphin event:dispatch <event-name> <payload>
-dolphin event:listen <event-name>
-dolphin event:worker
+# Storage management (local disk, rooted at storage/app)
+dolphin storage:link                    # Optional symlink public/storage → storage/app/public, for external web servers
+dolphin storage list [path]
+dolphin storage put <local-path> <remote-path>
+dolphin storage get <remote-path> <local-path>
 
 # Maintenance mode
-dolphin maintenance:down              # Enable maintenance mode
-dolphin maintenance:up               # Disable maintenance mode
-dolphin maintenance:status           # Check maintenance status
+dolphin maintenance down              # Enable maintenance mode
+dolphin maintenance up                # Disable maintenance mode
+dolphin maintenance status            # Check maintenance status
 
-# Route listing
+# Database
+dolphin make:seeder User              # database/seeders/user.go (registers itself)
+dolphin db:seed [--class user]        # Runs seeders once each, dependencies first
+dolphin db:wipe [--force]             # Drops all tables
+
+# Route listing (the app's real routes)
 dolphin route:list
 
 # Security
@@ -3024,18 +3023,17 @@ mux.Handle("/graphql", circuitBreakerMiddleware(handler))
 Manage static HTML pages with templating support.
 
 ```bash
-# Create a static page
+# Create views/pages/about.fin.html (prints the route to add to bootstrap/routes.go)
 dolphin make:page about
-dolphin make:page contact --template custom
 
-# Create a static template
+# Create a reusable partial: views/partials/hero-section.fin.html
 dolphin make:template hero-section
 
-# List all static pages
-dolphin static:list
+# List views
+dolphin static list
 
-# Serve static files
-dolphin static:serve
+# Serve a directory of static files (default: public/)
+dolphin static serve [--dir public] [--port 8081]
 ```
 
 ### 🎯 CLI Comparison
