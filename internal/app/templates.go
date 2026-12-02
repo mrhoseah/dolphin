@@ -495,7 +495,7 @@ func (g *Generator) generateProviderContent(name, providerType string, priority 
 	return `package providers
 
 import (
-	"github.com/mrhoseah/dolphin/internal/providers"
+	"github.com/mrhoseah/dolphin/pkg/providers"
 )
 
 // ` + name + `Provider implements ` + providerType + ` functionality

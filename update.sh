@@ -15,7 +15,7 @@ go mod tidy
 
 # Rebuild application
 echo "🔨 Building application..."
-go build -o dolphin cmd/dolphin/main.go
+go build -o dolphin ./cmd/dolphin
 
 # Run migrations
 echo "🗄️ Running migrations..."

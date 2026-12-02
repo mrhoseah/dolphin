@@ -240,6 +240,11 @@ func (vm *ValidationManager) ValidateStruct(data interface{}) error {
 		if !vm.validator.Validate(dataMap) {
 			return fmt.Errorf("validation failed")
 		}
+		return nil
+	}
+	// Previously structs were silently accepted without validation.
+	if errs := ValidateStruct(data); errs != nil {
+		return fmt.Errorf("validation failed: %v", errs)
 	}
 	return nil
 }

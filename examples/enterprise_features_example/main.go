@@ -10,7 +10,7 @@ import (
 	"github.com/mrhoseah/dolphin/internal/httpclient"
 	"github.com/mrhoseah/dolphin/internal/seeders"
 	"github.com/mrhoseah/dolphin/internal/validation"
-	"gorm.io/driver/sqlite"
+	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 )
 

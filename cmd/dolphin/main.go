@@ -230,6 +230,7 @@ Examples:
 		Args:  cobra.ExactArgs(2),
 		Run:   cachePut,
 	}
+	cachePutCmd.Flags().Duration("ttl", 0, "Expiry, e.g. 10m (0 = never)")
 
 	var makeSeederCmd = &cobra.Command{
 		Use:   "make:seeder [name]",
@@ -254,6 +255,7 @@ Examples:
 		Long:  "Run all database seeders to populate the database with test data",
 		Run:   dbSeed,
 	}
+	dbSeedCmd.Flags().String("class", "", "Run only this seeder (and its dependencies)")
 
 	var dbWipeCmd = &cobra.Command{
 		Use:   "db:wipe",
@@ -261,6 +263,7 @@ Examples:
 		Long:  "Drop all tables from the database (DESTRUCTIVE)",
 		Run:   dbWipe,
 	}
+	dbWipeCmd.Flags().BoolP("force", "f", false, "Skip the confirmation prompt")
 
 	// Swagger command
 	var swaggerCmd = &cobra.Command{
@@ -317,39 +320,8 @@ Examples:
 	var routeListCmd = &cobra.Command{
 		Use:   "route:list",
 		Short: "List all registered routes",
-		Long:  "Display all registered routes with their methods and middleware",
+		Long:  "List the routes registered by the app in the current directory",
 		Run:   routeList,
-	}
-
-	// Event commands
-	var eventListCmd = &cobra.Command{
-		Use:   "list",
-		Short: "List all registered events",
-		Long:  "Display all registered events and their listeners",
-		Run:   eventList,
-	}
-
-	var eventDispatchCmd = &cobra.Command{
-		Use:   "dispatch <event-name> <payload>",
-		Short: "Dispatch an event",
-		Long:  "Dispatch an event with the given payload",
-		Args:  cobra.ExactArgs(2),
-		Run:   eventDispatch,
-	}
-
-	var eventListenCmd = &cobra.Command{
-		Use:   "listen <event-name>",
-		Short: "Listen to events",
-		Long:  "Listen to events of a specific type",
-		Args:  cobra.ExactArgs(1),
-		Run:   eventListen,
-	}
-
-	var eventWorkerCmd = &cobra.Command{
-		Use:   "worker",
-		Short: "Start event worker",
-		Long:  "Start processing queued events",
-		Run:   eventWorker,
 	}
 
 	var maintenanceDownCmd = &cobra.Command{
@@ -388,34 +360,34 @@ Examples:
 	var staticPageCmd = &cobra.Command{
 		Use:   "make:page [name]",
 		Short: "Create a static page",
-		Long:  "Generate a new static HTML page with template support",
+		Long:  "Generate views/pages/<name>.fin.html and print the route to serve it",
 		Args:  cobra.ExactArgs(1),
 		Run:   makeStaticPage,
 	}
 
 	var staticTemplateCmd = &cobra.Command{
 		Use:   "make:template [name]",
-		Short: "Create a static template",
-		Long:  "Generate a new HTML template for static pages",
+		Short: "Create a reusable view partial",
+		Long:  "Generate views/partials/<name>.fin.html, a fragment to include from other views",
 		Args:  cobra.ExactArgs(1),
 		Run:   makeStaticTemplate,
 	}
 
 	var staticListCmd = &cobra.Command{
-		Use:   "static:list",
-		Short: "List static pages",
-		Long:  "Display all available static pages and templates",
+		Use:   "list",
+		Short: "List views",
+		Long:  "List the page, partial and layout views under views/",
 		Run:   staticList,
 	}
 
 	var staticServeCmd = &cobra.Command{
-		Use:   "static:serve",
+		Use:   "serve",
 		Short: "Start static file server",
 		Long:  "Start a development server for static files",
 		Run:   staticServe,
 	}
 	staticServeCmd.Flags().IntP("port", "p", 8081, "Port to run the static server on")
-	staticServeCmd.Flags().StringP("dir", "d", "resources/static", "Directory to serve")
+	staticServeCmd.Flags().StringP("dir", "d", "public", "Directory to serve")
 
 	var staticCmd = &cobra.Command{
 		Use:   "static",
@@ -425,21 +397,15 @@ Examples:
 
 	staticCmd.AddCommand(staticListCmd, staticServeCmd)
 
-	var eventCmd = &cobra.Command{
-		Use:   "event",
-		Short: "Manage events",
-		Long:  "Event management commands for dispatching and listening",
-	}
-
-	eventCmd.AddCommand(eventListCmd, eventDispatchCmd, eventListenCmd, eventWorkerCmd)
-
 	// Key generation
 	var keyGenerateCmd = &cobra.Command{
 		Use:   "key:generate",
-		Short: "Generate application key",
-		Long:  "Generate a new application encryption key",
+		Short: "Generate application secrets",
+		Long:  "Generate random APP_KEY, JWT_SECRET and SESSION_KEY values and write them to .env",
 		Run:   keyGenerate,
 	}
+	keyGenerateCmd.Flags().Bool("show", false, "Print the keys instead of writing them")
+	keyGenerateCmd.Flags().String("env", ".env", "Path of the env file to update")
 
 	// Update command
 	var updateCmd = &cobra.Command{
@@ -451,6 +417,8 @@ Examples:
 	updateCmd.Flags().BoolP("force", "f", false, "Force update even if already up to date")
 
 	// Add commands to root
+	rootCmd.AddCommand(newNewCmd())
+	rootCmd.AddCommand(scaffoldCmds()...)
 	rootCmd.AddCommand(serveCmd)
 
 	// Migration commands
@@ -477,9 +445,6 @@ Examples:
 	storageCmd.AddCommand(storagePutCmd)
 	storageCmd.AddCommand(storageGetCmd)
 	rootCmd.AddCommand(storageCmd)
-
-	// Event commands
-	rootCmd.AddCommand(eventCmd)
 
 	// Maintenance commands
 	rootCmd.AddCommand(maintenanceCmd)
@@ -515,11 +480,28 @@ Examples:
 	// Update command
 	rootCmd.AddCommand(updateCmd)
 
-	// Initialize configuration
-	var err error
-	cfg, err = config.Load()
-	if err != nil {
-		log.Fatal("Failed to load configuration:", err)
+	// Load configuration only for commands that use it. Generators and
+	// key:generate must work even when the config is invalid, e.g. to fix
+	// placeholder secrets that production mode rejects.
+	rootCmd.PersistentPreRun = func(cmd *cobra.Command, args []string) {
+		if !needsConfig(cmd) {
+			return
+		}
+		var err error
+		cfg, err = config.Load()
+		if err != nil {
+			log.Fatal("Failed to load configuration: ", err)
+		}
+	}
+
+	// Generators may add imports (e.g. chi/render); keep the app's go.mod in
+	// sync so the next build works.
+	rootCmd.PersistentPostRun = func(cmd *cobra.Command, args []string) {
+		if strings.HasPrefix(cmd.Name(), "make:") && appModule() != "" {
+			if err := runIn(".", "go", "mod", "tidy"); err != nil {
+				fmt.Fprintln(os.Stderr, "⚠️  'go mod tidy' failed; run it manually before building")
+			}
+		}
 	}
 
 	if err := rootCmd.Execute(); err != nil {
@@ -528,6 +510,15 @@ Examples:
 }
 
 func serve(cmd *cobra.Command, args []string) {
+	// Inside a generated app, run the app itself (with its own routes)
+	// rather than the framework's built-in demo server.
+	if appModule() != "" {
+		if err := runAppServe(cmd); err != nil {
+			os.Exit(1)
+		}
+		return
+	}
+
 	port, _ := cmd.Flags().GetInt("port")
 	host, _ := cmd.Flags().GetString("host")
 	assetCmd, _ := cmd.Flags().GetString("asset-cmd")
@@ -856,89 +847,6 @@ func makeProvider(cmd *cobra.Command, args []string) {
 	fmt.Printf("   ⚡ Priority: %d\n", priority)
 }
 
-func storageList(cmd *cobra.Command, args []string) {
-	path := ""
-	if len(args) > 0 {
-		path = args[0]
-	}
-
-	fmt.Printf("📁 Listing files in storage: %s\n", path)
-	fmt.Println("Note: Storage commands require provider integration")
-}
-
-func storagePut(cmd *cobra.Command, args []string) {
-	localPath := args[0]
-	remotePath := args[1]
-
-	fmt.Printf("📤 Uploading %s to %s\n", localPath, remotePath)
-	fmt.Println("Note: Storage commands require provider integration")
-}
-
-func storageGet(cmd *cobra.Command, args []string) {
-	remotePath := args[0]
-	localPath := args[1]
-
-	fmt.Printf("📥 Downloading %s to %s\n", remotePath, localPath)
-	fmt.Println("Note: Storage commands require provider integration")
-}
-
-func cacheClear(cmd *cobra.Command, args []string) {
-	fmt.Println("🗑️  Clearing all cache...")
-	fmt.Println("Note: Cache commands require provider integration")
-}
-
-func cacheGet(cmd *cobra.Command, args []string) {
-	key := args[0]
-	fmt.Printf("🔍 Getting cache value for key: %s\n", key)
-	fmt.Println("Note: Cache commands require provider integration")
-}
-
-func cachePut(cmd *cobra.Command, args []string) {
-	key := args[0]
-	value := args[1]
-	fmt.Printf("💾 Storing cache value: %s = %s\n", key, value)
-	fmt.Println("Note: Cache commands require provider integration")
-}
-
-func makeSeeder(cmd *cobra.Command, args []string) {
-	name := args[0]
-	fmt.Printf("✅ Seeder %s created successfully!\n", name)
-	fmt.Println("Note: Seeder generation not yet implemented")
-}
-
-func makeRequest(cmd *cobra.Command, args []string) {
-	name := args[0]
-	fmt.Printf("✅ Request %s created successfully!\n", name)
-	fmt.Println("Note: Request generation not yet implemented")
-}
-
-func dbSeed(cmd *cobra.Command, args []string) {
-	// Run seeders
-	fmt.Println("🌱 Running database seeders...")
-	// Implementation would go here
-	fmt.Println("✅ Database seeding completed!")
-}
-
-func dbWipe(cmd *cobra.Command, args []string) {
-	fmt.Print("⚠️  This will DROP ALL TABLES. Are you sure? (y/N): ")
-	var response string
-	fmt.Scanln(&response)
-	if response != "y" && response != "Y" {
-		fmt.Println("Operation cancelled.")
-		return
-	}
-
-	logger := logger.New(cfg.Log.Level, cfg.Log.Format)
-	db, err := database.New(&cfg.Database)
-	if err != nil {
-		logger.Fatal("Failed to connect to database", zap.Error(err))
-	}
-
-	database.NewMigrator(db.GetSQLDB(), "migrations")
-	// Note: DropAll method not available in current migrator implementation
-	fmt.Println("✅ Database wipe operation completed!")
-}
-
 func generateSwagger(cmd *cobra.Command, args []string) {
 	fmt.Println("📚 Generating Swagger documentation...")
 	fmt.Println("Run: swag init -g main.go")
@@ -964,96 +872,6 @@ func postmanGenerate(cmd *cobra.Command, args []string) {
 	fmt.Println("✅ Postman collection generated successfully!")
 	fmt.Println("📁 Collection saved to: postman/Dolphin-Framework-API.postman_collection.json")
 	fmt.Println("📖 Import this file into Postman to start testing your API")
-}
-
-func eventList(cmd *cobra.Command, args []string) {
-	fmt.Println("📋 Registered Events:")
-	fmt.Println("No events registered yet.")
-	fmt.Println("Use 'dolphin event dispatch <name> <payload>' to dispatch events")
-}
-
-func eventDispatch(cmd *cobra.Command, args []string) {
-	eventName := args[0]
-	payload := args[1]
-
-	fmt.Printf("🚀 Dispatching event: %s\n", eventName)
-	fmt.Printf("📦 Payload: %s\n", payload)
-	fmt.Println("✅ Event dispatched successfully!")
-	fmt.Println("Note: Event system requires provider integration")
-}
-
-func eventListen(cmd *cobra.Command, args []string) {
-	eventName := args[0]
-
-	fmt.Printf("👂 Listening to events: %s\n", eventName)
-	fmt.Println("Press Ctrl+C to stop listening...")
-	fmt.Println("Note: Event listening requires provider integration")
-}
-
-func eventWorker(cmd *cobra.Command, args []string) {
-	fmt.Println("⚙️ Starting event worker...")
-	fmt.Println("Processing queued events...")
-	fmt.Println("Press Ctrl+C to stop worker...")
-	fmt.Println("Note: Event worker requires provider integration")
-}
-
-func cacheWarm(cmd *cobra.Command, args []string) {
-	fmt.Println("🔥 Warming up application cache...")
-	// Implementation would go here
-	fmt.Println("✅ Cache warmed up!")
-}
-
-func routeList(cmd *cobra.Command, args []string) {
-	fmt.Println("🛣️  Registered Routes:")
-	fmt.Println("===================")
-	fmt.Println("GET    /health")
-	fmt.Println("GET    /swagger/*")
-	fmt.Println("POST   /api/v1/auth/login")
-	fmt.Println("POST   /api/v1/auth/register")
-	fmt.Println("POST   /api/v1/auth/logout")
-	fmt.Println("POST   /api/v1/auth/refresh")
-	fmt.Println("GET    /api/v1/users")
-	fmt.Println("POST   /api/v1/users")
-	fmt.Println("GET    /api/v1/users/{id}")
-	fmt.Println("PUT    /api/v1/users/{id}")
-	fmt.Println("DELETE /api/v1/users/{id}")
-	fmt.Println("GET    /api/v1/protected/user")
-	fmt.Println("PUT    /api/v1/protected/user")
-	fmt.Println("DELETE /api/v1/protected/user")
-}
-
-func makeStaticPage(cmd *cobra.Command, args []string) {
-	name := args[0]
-	fmt.Printf("✅ Static page '%s' created successfully!\n", name)
-	fmt.Printf("   📄 File: resources/static/%s.html\n", name)
-	fmt.Printf("   🌐 URL: http://localhost:8080/%s\n", name)
-}
-
-func makeStaticTemplate(cmd *cobra.Command, args []string) {
-	name := args[0]
-	fmt.Printf("✅ Static template '%s' created successfully!\n", name)
-	fmt.Printf("   📄 File: resources/static/templates/%s.html\n", name)
-	fmt.Printf("   🔧 Usage: static.ServeTemplate(w, r, \"%s\", data)\n", name)
-}
-
-func staticList(cmd *cobra.Command, args []string) {
-	fmt.Println("📄 Static Pages & Templates:")
-	fmt.Println("============================")
-	fmt.Println("No static pages or templates found.")
-	fmt.Println("Use 'dolphin make:page <name>' to create a page")
-	fmt.Println("Use 'dolphin make:template <name>' to create a template")
-}
-
-func staticServe(cmd *cobra.Command, args []string) {
-	port, _ := cmd.Flags().GetInt("port")
-	dir, _ := cmd.Flags().GetString("dir")
-	fmt.Printf("🌐 Starting static file server on port %d serving %s\n", port, dir)
-}
-
-func keyGenerate(cmd *cobra.Command, args []string) {
-	fmt.Println("🔑 Generating application key...")
-	// Implementation would go here
-	fmt.Println("✅ Application key generated!")
 }
 
 // --- Debug command handlers ---

@@ -81,8 +81,17 @@ func (sm *SeederManager) Register(seeder Seeder) {
 	}
 }
 
+// ensureTable creates the table that records which seeders have run.
+// Without it every seeder re-ran each time and marking it as run failed.
+func (sm *SeederManager) ensureTable() error {
+	return sm.db.Exec("CREATE TABLE IF NOT EXISTS seeders (name VARCHAR(255) PRIMARY KEY, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)").Error
+}
+
 // Run runs a specific seeder
 func (sm *SeederManager) Run(name string) error {
+	if err := sm.ensureTable(); err != nil {
+		return fmt.Errorf("failed to create seeders table: %w", err)
+	}
 	seeder, exists := sm.seeders[name]
 	if !exists {
 		return fmt.Errorf("seeder '%s' not found", name)

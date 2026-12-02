@@ -567,7 +567,7 @@ func (jg *JWTGuard) Guest() bool {
 func (jg *JWTGuard) ValidateToken(tokenString string) (*JWTPayload, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &JWTPayload{}, func(token *jwt.Token) (interface{}, error) {
 		return []byte(jg.secret), nil
-	})
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 
 	if err != nil {
 		return nil, err

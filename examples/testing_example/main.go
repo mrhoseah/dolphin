@@ -81,7 +81,7 @@ func (uc *UserController) Show(w http.ResponseWriter, r *http.Request) {
 func TestUserController_Index(t *testing.T) {
 	// Setup test database
 	db := appTesting.NewTestDatabase(t, appTesting.TestDatabaseConfig{
-		Driver: "sqlite3",
+		Driver: "sqlite",
 		DSN:    ":memory:",
 	})
 	defer db.Close()
@@ -110,7 +110,7 @@ func TestUserController_Index(t *testing.T) {
 func TestUserController_Create(t *testing.T) {
 	// Setup test database
 	db := appTesting.NewTestDatabase(t, appTesting.TestDatabaseConfig{
-		Driver: "sqlite3",
+		Driver: "sqlite",
 		DSN:    ":memory:",
 	})
 	defer db.Close()
@@ -147,7 +147,7 @@ func TestUserController_Create(t *testing.T) {
 func TestUserController_Show(t *testing.T) {
 	// Setup test database
 	db := appTesting.NewTestDatabase(t, appTesting.TestDatabaseConfig{
-		Driver: "sqlite3",
+		Driver: "sqlite",
 		DSN:    ":memory:",
 	})
 	defer db.Close()
@@ -180,7 +180,7 @@ func TestUserController_Show(t *testing.T) {
 func TestUserController_WithHTTPHelper(t *testing.T) {
 	// Setup test database
 	db := appTesting.NewTestDatabase(t, appTesting.TestDatabaseConfig{
-		Driver: "sqlite3",
+		Driver: "sqlite",
 		DSN:    ":memory:",
 	})
 	defer db.Close()
@@ -313,7 +313,7 @@ func TestUserController_WithTestSuite(t *testing.T) {
 // Example of table-driven tests
 func TestUserController_Create_TableDriven(t *testing.T) {
 	db := appTesting.NewTestDatabase(t, appTesting.TestDatabaseConfig{
-		Driver: "sqlite3",
+		Driver: "sqlite",
 		DSN:    ":memory:",
 	})
 	defer db.Close()
@@ -372,7 +372,7 @@ func TestUserController_Create_TableDriven(t *testing.T) {
 // Example of testing with file helpers
 func TestUserController_ExportUsers(t *testing.T) {
 	db := appTesting.NewTestDatabase(t, appTesting.TestDatabaseConfig{
-		Driver: "sqlite3",
+		Driver: "sqlite",
 		DSN:    ":memory:",
 	})
 	defer db.Close()
@@ -401,7 +401,7 @@ func TestUserController_ExportUsers(t *testing.T) {
 // Example of testing error cases
 func TestUserController_Create_ErrorCases(t *testing.T) {
 	db := appTesting.NewTestDatabase(t, appTesting.TestDatabaseConfig{
-		Driver: "sqlite3",
+		Driver: "sqlite",
 		DSN:    ":memory:",
 	})
 	defer db.Close()

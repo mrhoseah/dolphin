@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -95,8 +96,8 @@ func DefaultConfig() *Config {
 			".yml",
 		},
 		Strategy:        StrategyRestart,
-		BuildCommand:    "go build -o bin/app cmd/dolphin/main.go",
-		RunCommand:      "./bin/app serve",
+		BuildCommand:    "go build -o " + appBinary + " .",
+		RunCommand:      appBinary + " serve",
 		BuildTimeout:    30 * time.Second,
 		RestartDelay:    1 * time.Second,
 		EnableHotReload: false,
@@ -351,7 +352,7 @@ func (lrm *LiveReloadManager) startProcess() error {
 	}
 
 	// Start the process
-	cmd := exec.CommandContext(lrm.ctx, "sh", "-c", lrm.config.RunCommand)
+	cmd := shellCommand(lrm.ctx, lrm.config.RunCommand)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
@@ -376,7 +377,7 @@ func (lrm *LiveReloadManager) buildProcess() error {
 	ctx, cancel := context.WithTimeout(lrm.ctx, lrm.config.BuildTimeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, "sh", "-c", lrm.config.BuildCommand)
+	cmd := shellCommand(ctx, lrm.config.BuildCommand)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
@@ -586,4 +587,21 @@ func ConfigFromEnv() *Config {
 	// This would typically read from environment variables
 	// For now, return the default config
 	return config
+}
+
+// appBinary is where the default build command writes the app binary.
+var appBinary = func() string {
+	if runtime.GOOS == "windows" {
+		return filepath.Join("bin", "app.exe")
+	}
+	return "./bin/app"
+}()
+
+// shellCommand runs a command line through the platform's shell
+// (sh on Unix, cmd.exe on Windows, which has no sh by default).
+func shellCommand(ctx context.Context, command string) *exec.Cmd {
+	if runtime.GOOS == "windows" {
+		return exec.CommandContext(ctx, "cmd", "/C", command)
+	}
+	return exec.CommandContext(ctx, "sh", "-c", command)
 }
