@@ -413,10 +413,10 @@ func (cli *CLIOptimizer) analyzeCommand() *cobra.Command {
 			avifSize := CalculateFileSize(fileInfo.Size(), FormatAVIF, 80)
 
 			fmt.Printf("\n📈 Potential Savings:\n")
-			fmt.Printf("• WebP (85%): %s (%.1f%% reduction)\n",
+			fmt.Printf("• WebP (85%%): %s (%.1f%% reduction)\n",
 				formatFileSize(webpSize),
 				float64(fileInfo.Size()-webpSize)/float64(fileInfo.Size())*100)
-			fmt.Printf("• AVIF (80%): %s (%.1f%% reduction)\n",
+			fmt.Printf("• AVIF (80%%): %s (%.1f%% reduction)\n",
 				formatFileSize(avifSize),
 				float64(fileInfo.Size()-avifSize)/float64(fileInfo.Size())*100)
 

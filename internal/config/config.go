@@ -1,8 +1,11 @@
 package config
 
 import (
+	"fmt"
 	"os"
+	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -132,7 +135,59 @@ func Load() (*Config, error) {
 	// Override with environment variables
 	overrideWithEnv(&config)
 
+	if err := config.Validate(); err != nil {
+		return nil, err
+	}
+
 	return &config, nil
+}
+
+// insecureSecrets lists the placeholder values shipped in defaults, config.yaml
+// and env.example. They are public, so they must never protect a production app.
+var insecureSecrets = map[string]bool{
+	"":                          true,
+	"your-secret-key":           true,
+	"your-jwt-secret-key":       true,
+	"your-jwt-secret-key-here":  true,
+	"your-application-key-here": true,
+	"your-session-key-here":     true,
+	"dolphin-secret-key-change-in-production": true,
+}
+
+// Validate rejects configurations that are unsafe to run. In production every
+// secret must be set to a non-placeholder value of at least 32 characters.
+func (c *Config) Validate() error {
+	if c.App.Environment != "production" {
+		return nil
+	}
+
+	required := map[string]string{
+		"app.key (APP_KEY)":       c.App.Key,
+		"jwt.secret (JWT_SECRET)": c.JWT.Secret,
+	}
+	// Optional secrets are only checked when they are in use.
+	if c.Auth.JWTSecret != "" {
+		required["auth.jwt_secret (AUTH_JWT_SECRET)"] = c.Auth.JWTSecret
+	}
+	if c.Session.Key != "" {
+		required["session.key (SESSION_KEY)"] = c.Session.Key
+	}
+
+	var problems []string
+	for name, value := range required {
+		switch {
+		case insecureSecrets[value]:
+			problems = append(problems, name+" is unset or a placeholder value")
+		case len(value) < 32:
+			problems = append(problems, name+" must be at least 32 characters")
+		}
+	}
+	if len(problems) > 0 {
+		sort.Strings(problems)
+		return fmt.Errorf("refusing to start in production with insecure configuration:\n  - %s\nGenerate keys with: dolphin key:generate",
+			strings.Join(problems, "\n  - "))
+	}
+	return nil
 }
 
 // setDefaults sets default configuration values
@@ -189,7 +244,7 @@ func setDefaults() {
 	viper.SetDefault("jwt.issuer", "dolphin-framework")
 
 	// Auth defaults
-	viper.SetDefault("auth.jwt_secret", "your-jwt-secret-key")
+	viper.SetDefault("auth.jwt_secret", "")
 	viper.SetDefault("auth.token_expiry", "1h")
 	viper.SetDefault("auth.refresh_expiry", "168h") // 7 days
 	viper.SetDefault("auth.password_salt", "")

@@ -125,28 +125,33 @@ curl -fsSL https://raw.githubusercontent.com/mrhoseah/dolphin/main/scripts/insta
 go install github.com/mrhoseah/dolphin/cmd/dolphin@latest
 ```
 
-> 📖 **Full Installation Guide**: See [INSTALLATION.md](INSTALLATION.md) for detailed instructions for all platforms.
+> 📖 Platform-specific installers live in [scripts/](scripts/README.md).
 
 Then:
 ```bash
-# Create a new project
-dolphin new my-app
+# Create a new project (generates .env with fresh secrets and fetches dependencies)
+dolphin new my-app            # or: dolphin new github.com/you/my-app --frontend react --auth
 cd my-app
 
-# Install dependencies
-go mod tidy
-
 # Start the development server
-dolphin serve
+dolphin serve                 # same as: go run . serve
 ```
 
 Visit `http://localhost:8080` to see your application running with:
-- 🎨 Beautiful welcome page
-- 🔍 Health check at `/api/health`
-- 📊 API status at `/api/status`
+- 🎨 Welcome page (edit `views/pages/home.fin.html`, routes live in `bootstrap/routes.go`)
+- 🔍 Health checks at `/health`, `/health/live` and `/health/ready`
+- 📚 Swagger UI at `/swagger/index.html`
 - 🛑 Graceful shutdown with `Ctrl+C`
 
+SQLite works out of the box with no C compiler (pure-Go driver).
+
+> 🔐 **Production:** with `APP_ENV=production`, Dolphin refuses to start while `APP_KEY` or `JWT_SECRET`
+> is missing, a placeholder, or shorter than 32 characters. Run `dolphin key:generate` to create them.
+
 ### Telemetry System
+
+> ⚠️ **Not yet available from the CLI.** The telemetry package (`internal/telemetry`) exists, but the
+> `dolphin telemetry` commands below are not wired into the CLI yet, and no data is collected.
 
 Dolphin Framework includes a comprehensive telemetry system designed to help improve the framework while respecting user privacy. The system is **opt-in by default** and provides complete control over data collection.
 

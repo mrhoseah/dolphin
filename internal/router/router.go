@@ -17,7 +17,6 @@ import (
 	loggingMiddleware "github.com/mrhoseah/dolphin/internal/middleware/logging"
 	recoveryMiddleware "github.com/mrhoseah/dolphin/internal/middleware/recovery"
 	"github.com/mrhoseah/dolphin/internal/session"
-	"github.com/mrhoseah/dolphin/internal/storage"
 	"github.com/mrhoseah/dolphin/internal/template"
 
 	"github.com/gorilla/sessions"
@@ -351,21 +350,11 @@ func (r *Router) setupStaticRoutes() {
 	staticHandler := r.staticFileHandler(fileServer)
 	r.router.Handle("/static/*", http.StripPrefix("/static/", staticHandler))
 
-	// Ensure storage symlink exists (public/storage → storage/app/public)
-	// This allows public access to files stored in storage/app/public
-	if !storage.SymlinkExists("public") {
-		// Try to create symlink automatically
-		if err := storage.CreateSymlink("public", "storage"); err != nil {
-			r.app.Logger().Warn("Storage symlink not found. Run 'dolphin storage:link' to create it.",
-				zap.Error(err),
-			)
-		} else {
-			r.app.Logger().Info("Storage symlink created automatically")
-		}
-	}
-
-	// Serve storage files from public/storage (symlinked to storage/app/public)
-	r.router.Handle("/storage/*", http.StripPrefix("/storage/", r.staticFileHandler(http.FileServer(http.Dir("./public/storage/")))))
+	// Serve publicly visible stored files straight from storage/app/public.
+	// No public/storage symlink is needed for the built-in server (symlinks
+	// need admin rights on Windows); 'dolphin storage:link' remains available
+	// for deployments where an external web server serves public/.
+	r.router.Handle("/storage/*", http.StripPrefix("/storage/", r.staticFileHandler(http.FileServer(http.Dir("./storage/app/public/")))))
 
 	// Serve uploaded files (backward compatibility)
 	r.router.Handle("/uploads/*", http.StripPrefix("/uploads/", r.staticFileHandler(http.FileServer(http.Dir("./storage/uploads/")))))

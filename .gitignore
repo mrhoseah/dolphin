@@ -4,7 +4,11 @@
 *.dll
 *.so
 *.dylib
-dolphin
+/dolphin
+/main
+/*_example
+examples/*/*_example
+!examples/*/*_example.go
 
 # Test binary, built with `go test -c`
 *.test

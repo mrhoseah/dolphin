@@ -436,10 +436,12 @@ Examples:
 	// Key generation
 	var keyGenerateCmd = &cobra.Command{
 		Use:   "key:generate",
-		Short: "Generate application key",
-		Long:  "Generate a new application encryption key",
+		Short: "Generate application secrets",
+		Long:  "Generate random APP_KEY, JWT_SECRET and SESSION_KEY values and write them to .env",
 		Run:   keyGenerate,
 	}
+	keyGenerateCmd.Flags().Bool("show", false, "Print the keys instead of writing them")
+	keyGenerateCmd.Flags().String("env", ".env", "Path of the env file to update")
 
 	// Update command
 	var updateCmd = &cobra.Command{
@@ -451,6 +453,8 @@ Examples:
 	updateCmd.Flags().BoolP("force", "f", false, "Force update even if already up to date")
 
 	// Add commands to root
+	rootCmd.AddCommand(newNewCmd())
+	rootCmd.AddCommand(scaffoldCmds()...)
 	rootCmd.AddCommand(serveCmd)
 
 	// Migration commands
@@ -528,6 +532,15 @@ Examples:
 }
 
 func serve(cmd *cobra.Command, args []string) {
+	// Inside a generated app, run the app itself (with its own routes)
+	// rather than the framework's built-in demo server.
+	if appModule() != "" {
+		if err := runAppServe(cmd); err != nil {
+			os.Exit(1)
+		}
+		return
+	}
+
 	port, _ := cmd.Flags().GetInt("port")
 	host, _ := cmd.Flags().GetString("host")
 	assetCmd, _ := cmd.Flags().GetString("asset-cmd")
@@ -901,22 +914,15 @@ func cachePut(cmd *cobra.Command, args []string) {
 }
 
 func makeSeeder(cmd *cobra.Command, args []string) {
-	name := args[0]
-	fmt.Printf("✅ Seeder %s created successfully!\n", name)
-	fmt.Println("Note: Seeder generation not yet implemented")
+	notImplemented("make:seeder")
 }
 
 func makeRequest(cmd *cobra.Command, args []string) {
-	name := args[0]
-	fmt.Printf("✅ Request %s created successfully!\n", name)
-	fmt.Println("Note: Request generation not yet implemented")
+	notImplemented("make:request")
 }
 
 func dbSeed(cmd *cobra.Command, args []string) {
-	// Run seeders
-	fmt.Println("🌱 Running database seeders...")
-	// Implementation would go here
-	fmt.Println("✅ Database seeding completed!")
+	notImplemented("db:seed")
 }
 
 func dbWipe(cmd *cobra.Command, args []string) {
@@ -998,9 +1004,7 @@ func eventWorker(cmd *cobra.Command, args []string) {
 }
 
 func cacheWarm(cmd *cobra.Command, args []string) {
-	fmt.Println("🔥 Warming up application cache...")
-	// Implementation would go here
-	fmt.Println("✅ Cache warmed up!")
+	notImplemented("cache:warm")
 }
 
 func routeList(cmd *cobra.Command, args []string) {
@@ -1048,12 +1052,6 @@ func staticServe(cmd *cobra.Command, args []string) {
 	port, _ := cmd.Flags().GetInt("port")
 	dir, _ := cmd.Flags().GetString("dir")
 	fmt.Printf("🌐 Starting static file server on port %d serving %s\n", port, dir)
-}
-
-func keyGenerate(cmd *cobra.Command, args []string) {
-	fmt.Println("🔑 Generating application key...")
-	// Implementation would go here
-	fmt.Println("✅ Application key generated!")
 }
 
 // --- Debug command handlers ---

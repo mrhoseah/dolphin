@@ -1,6 +1,7 @@
 package validation
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"regexp"
@@ -64,21 +65,21 @@ func NewRequiredRule(field, message string) *RequiredRule {
 // Validate validates that the value is not empty
 func (rr *RequiredRule) Validate(value interface{}) error {
 	if value == nil {
-		return fmt.Errorf(rr.Message)
+		return errors.New(rr.Message)
 	}
 
 	switch v := value.(type) {
 	case string:
 		if strings.TrimSpace(v) == "" {
-			return fmt.Errorf(rr.Message)
+			return errors.New(rr.Message)
 		}
 	case []interface{}:
 		if len(v) == 0 {
-			return fmt.Errorf(rr.Message)
+			return errors.New(rr.Message)
 		}
 	case map[string]interface{}:
 		if len(v) == 0 {
-			return fmt.Errorf(rr.Message)
+			return errors.New(rr.Message)
 		}
 	}
 
@@ -112,7 +113,7 @@ func NewStringRule(field, message string, minLength, maxLength int) *StringRule 
 func (sr *StringRule) Validate(value interface{}) error {
 	str, ok := value.(string)
 	if !ok {
-		return fmt.Errorf(sr.Message)
+		return errors.New(sr.Message)
 	}
 
 	if sr.minLength > 0 && len(str) < sr.minLength {
@@ -153,11 +154,11 @@ func NewEmailRule(field, message string) *EmailRule {
 func (er *EmailRule) Validate(value interface{}) error {
 	str, ok := value.(string)
 	if !ok {
-		return fmt.Errorf(er.Message)
+		return errors.New(er.Message)
 	}
 
 	if !er.pattern.MatchString(str) {
-		return fmt.Errorf(er.Message)
+		return errors.New(er.Message)
 	}
 
 	return nil
@@ -203,10 +204,10 @@ func (nr *NumericRule) Validate(value interface{}) error {
 		var err error
 		num, err = strconv.ParseFloat(v, 64)
 		if err != nil {
-			return fmt.Errorf(nr.Message)
+			return errors.New(nr.Message)
 		}
 	default:
-		return fmt.Errorf(nr.Message)
+		return errors.New(nr.Message)
 	}
 
 	if nr.min != 0 && num < nr.min {
@@ -256,10 +257,10 @@ func (ir *IntegerRule) Validate(value interface{}) error {
 		var err error
 		num, err = strconv.ParseInt(v, 10, 64)
 		if err != nil {
-			return fmt.Errorf(ir.Message)
+			return errors.New(ir.Message)
 		}
 	default:
-		return fmt.Errorf(ir.Message)
+		return errors.New(ir.Message)
 	}
 
 	if ir.min != 0 && num < ir.min {
@@ -304,7 +305,7 @@ func (br *BooleanRule) Validate(value interface{}) error {
 		}
 	}
 
-	return fmt.Errorf(br.Message)
+	return errors.New(br.Message)
 }
 
 // DateRule validates that a field is a valid date
@@ -342,12 +343,12 @@ func (dr *DateRule) Validate(value interface{}) error {
 	case time.Time:
 		return nil // Already a valid time
 	default:
-		return fmt.Errorf(dr.Message)
+		return errors.New(dr.Message)
 	}
 
 	_, err := time.Parse(dr.format, str)
 	if err != nil {
-		return fmt.Errorf(dr.Message)
+		return errors.New(dr.Message)
 	}
 
 	return nil
@@ -382,7 +383,7 @@ func (ir *InRule) Validate(value interface{}) error {
 		}
 	}
 
-	return fmt.Errorf(ir.Message)
+	return errors.New(ir.Message)
 }
 
 // NotInRule validates that a field value is not in a list of disallowed values
@@ -410,7 +411,7 @@ func NewNotInRule(field, message string, disallowed []interface{}) *NotInRule {
 func (nir *NotInRule) Validate(value interface{}) error {
 	for _, disallowed := range nir.disallowed {
 		if reflect.DeepEqual(value, disallowed) {
-			return fmt.Errorf(nir.Message)
+			return errors.New(nir.Message)
 		}
 	}
 
@@ -500,11 +501,11 @@ func NewRegexRule(field, message, pattern string) *RegexRule {
 func (rr *RegexRule) Validate(value interface{}) error {
 	str, ok := value.(string)
 	if !ok {
-		return fmt.Errorf(rr.Message)
+		return errors.New(rr.Message)
 	}
 
 	if !rr.pattern.MatchString(str) {
-		return fmt.Errorf(rr.Message)
+		return errors.New(rr.Message)
 	}
 
 	return nil
@@ -533,12 +534,12 @@ func NewURLRule(field, message string) *URLRule {
 func (ur *URLRule) Validate(value interface{}) error {
 	str, ok := value.(string)
 	if !ok {
-		return fmt.Errorf(ur.Message)
+		return errors.New(ur.Message)
 	}
 
 	// Simple URL validation
 	if !strings.HasPrefix(str, "http://") && !strings.HasPrefix(str, "https://") {
-		return fmt.Errorf(ur.Message)
+		return errors.New(ur.Message)
 	}
 
 	return nil
@@ -571,11 +572,11 @@ func NewUUIDRule(field, message string) *UUIDRule {
 func (ur *UUIDRule) Validate(value interface{}) error {
 	str, ok := value.(string)
 	if !ok {
-		return fmt.Errorf(ur.Message)
+		return errors.New(ur.Message)
 	}
 
 	if !ur.pattern.MatchString(strings.ToLower(str)) {
-		return fmt.Errorf(ur.Message)
+		return errors.New(ur.Message)
 	}
 
 	return nil

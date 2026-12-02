@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "github.com/glebarez/go-sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -43,7 +43,7 @@ type TestCoverageConfig struct {
 func DefaultTestConfig() *TestConfig {
 	return &TestConfig{
 		Database: TestDatabaseConfig{
-			Driver: "sqlite3",
+			Driver: "sqlite",
 			DSN:    ":memory:",
 		},
 		HTTP: TestHTTPConfig{

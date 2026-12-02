@@ -13,7 +13,7 @@ import (
 	"github.com/mrhoseah/dolphin/internal/queue"
 	"github.com/mrhoseah/dolphin/internal/template"
 
-	"gorm.io/driver/sqlite"
+	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 )
 

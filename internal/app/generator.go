@@ -651,8 +651,9 @@ func %s(next http.Handler) http.Handler {
 `, name, name)
 }
 
-// CreateNewApp creates a new Dolphin application with the specified frontend stack
-func (g *Generator) CreateNewApp(appName, frontend string, includeAuth bool) error {
+// CreateNewApp creates a new Dolphin application in dir with the given Go
+// module path and frontend stack.
+func (g *Generator) CreateNewApp(appName, module, frontend string, includeAuth bool) error {
 	// Create app directory
 	if err := os.MkdirAll(appName, 0755); err != nil {
 		return fmt.Errorf("failed to create app directory: %w", err)
@@ -691,12 +692,12 @@ func (g *Generator) CreateNewApp(appName, frontend string, includeAuth bool) err
 	}
 
 	// Create go.mod
-	if err := g.createGoMod(appName); err != nil {
+	if err := g.createGoMod(module); err != nil {
 		return fmt.Errorf("failed to create go.mod: %w", err)
 	}
 
 	// Create main.go
-	if err := g.createMainGo(appName); err != nil {
+	if err := g.createMainGo(module); err != nil {
 		return fmt.Errorf("failed to create main.go: %w", err)
 	}
 
@@ -732,7 +733,7 @@ func (g *Generator) CreateNewApp(appName, frontend string, includeAuth bool) err
 	}
 
 	// Create bootstrap routes (pass includeAuth flag)
-	if err := g.createBootstrapRoutes(includeAuth, appName); err != nil {
+	if err := g.createBootstrapRoutes(includeAuth, module); err != nil {
 		return fmt.Errorf("failed to create bootstrap routes: %w", err)
 	}
 
@@ -874,7 +875,7 @@ func (g *Generator) createConfigFiles() error {
 
 	content := `app:
   name: "Dolphin App"
-  env: "development"
+  environment: "development"
   debug: true
   url: "http://localhost:8080"
 

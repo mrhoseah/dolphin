@@ -16,7 +16,7 @@ git clone https://github.com/mrhoseah/dolphin.git /tmp/dolphin
 cd /tmp/dolphin
 
 echo "🔨 Building CLI tool..."
-go build -o dolphin ./cmd/cli
+go build -o dolphin ./cmd/dolphin
 
 echo "📦 Installing CLI tool..."
 sudo mv dolphin /usr/local/bin/
