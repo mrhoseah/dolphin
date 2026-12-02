@@ -22,6 +22,18 @@ type Config struct {
 	Session  SessionConfig  `mapstructure:"session"`
 	JWT      JWTConfig      `mapstructure:"jwt"`
 	Auth     AuthConfig     `mapstructure:"auth"`
+	Routes   RoutesConfig   `mapstructure:"routes"`
+}
+
+// RoutesConfig switches Dolphin's built-in API routes on. Both are off by
+// default so an app only exposes the endpoints it chooses to.
+type RoutesConfig struct {
+	// Auth registers /api/v1/auth/{login,register,logout,me,check,guest}.
+	// It includes open registration, so enable it only if the app wants it.
+	Auth bool `mapstructure:"auth"`
+	// Demo registers placeholder /api/v1/{users,admin,posts} routes that
+	// show auth middleware, roles and permissions. Not for production.
+	Demo bool `mapstructure:"demo"`
 }
 
 // AppConfig holds application-specific configuration
@@ -248,6 +260,10 @@ func setDefaults() {
 	viper.SetDefault("auth.token_expiry", "1h")
 	viper.SetDefault("auth.refresh_expiry", "168h") // 7 days
 	viper.SetDefault("auth.password_salt", "")
+
+	// Built-in API routes are opt-in
+	viper.SetDefault("routes.auth", false)
+	viper.SetDefault("routes.demo", false)
 }
 
 // overrideWithEnv overrides configuration with environment variables
@@ -342,6 +358,18 @@ func overrideWithEnv(config *Config) {
 	}
 	if val := os.Getenv("AUTH_PASSWORD_SALT"); val != "" {
 		config.Auth.PasswordSalt = val
+	}
+
+	// Built-in route overrides
+	if val := os.Getenv("ROUTES_AUTH"); val != "" {
+		if b, err := strconv.ParseBool(val); err == nil {
+			config.Routes.Auth = b
+		}
+	}
+	if val := os.Getenv("ROUTES_DEMO"); val != "" {
+		if b, err := strconv.ParseBool(val); err == nil {
+			config.Routes.Demo = b
+		}
 	}
 }
 

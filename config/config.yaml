@@ -52,6 +52,12 @@ session:
   encrypt: false
   key: "your-session-key-here"
 
+# Built-in API routes. Off by default in apps; on here for the framework demo
+# server and the Postman collection. Env: ROUTES_AUTH, ROUTES_DEMO.
+routes:
+  auth: true   # /api/v1/auth/* (includes open registration)
+  demo: true   # placeholder /api/v1/{users,admin,posts}
+
 # JWT Configuration
 jwt:
   secret: "your-jwt-secret-key-here"

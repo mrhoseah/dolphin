@@ -4083,18 +4083,26 @@ go run main.go serve
 
 #### API Endpoints
 
-**Authentication:**
+Dolphin's built-in API routes are **off by default**, so an app exposes only the endpoints it defines.
+Turn them on in `config/config.yaml` (or with `ROUTES_AUTH` / `ROUTES_DEMO`):
+
+```yaml
+routes:
+  auth: true   # set automatically by `dolphin new <app> --auth`
+  demo: false
+```
+
+**Authentication** (`routes.auth`). This includes **open registration**, so enable it only if anyone may sign up:
 - `POST /api/v1/auth/login` - User login
 - `POST /api/v1/auth/register` - User registration
 - `POST /api/v1/auth/logout` - User logout
-- `POST /api/v1/auth/refresh` - Refresh JWT token
+- `GET /api/v1/auth/me` - Current user
+- `GET /api/v1/auth/check`, `GET /api/v1/auth/guest` - Auth status
 
-**Users:**
-- `GET /api/v1/users` - List all users
-- `POST /api/v1/users` - Create new user
-- `GET /api/v1/users/{id}` - Get user by ID
-- `PUT /api/v1/users/{id}` - Update user
-- `DELETE /api/v1/users/{id}` - Delete user
+**Demo placeholders** (`routes.demo`). These show auth, role and permission middleware, return "not implemented", and are not for production:
+- `GET|POST /api/v1/users`, `GET|PUT|DELETE /api/v1/users/{id}`
+- `GET /api/v1/admin/dashboard`, `GET /api/v1/admin/users` (role `admin`)
+- `GET|POST /api/v1/posts`, `GET|PUT|DELETE /api/v1/posts/{id}` (permissions `write` / `delete`)
 
 **Protected Routes:**
 - `GET /api/v1/protected/user` - Get current user (requires JWT)

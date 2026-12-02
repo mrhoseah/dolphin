@@ -312,13 +312,15 @@ func (r *Router) setupRoutes() {
 		httpSwagger.URL("http://localhost:8080/swagger/doc.json"),
 	))
 
-	// API routes
-	r.router.Route("/api", func(api chi.Router) {
-		// API v1 routes
-		api.Route("/v1", func(v1 chi.Router) {
-			r.setupAPIRoutes(v1)
+	// Built-in API routes (opt-in via routes.auth / routes.demo). Mounting
+	// /api only when needed leaves the path free for the app's own routes.
+	if r.apiRoutesEnabled() {
+		r.router.Route("/api", func(api chi.Router) {
+			api.Route("/v1", func(v1 chi.Router) {
+				r.setupAPIRoutes(v1)
+			})
 		})
-	})
+	}
 
 	// Web routes - setup AFTER custom routes can be added
 	// This allows apps to override default routes

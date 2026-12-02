@@ -94,3 +94,20 @@ func walkFiles(root string, fn func(path, content string)) error {
 	}
 	return nil
 }
+
+func TestGeneratedConfigRoutesFollowAuthFlag(t *testing.T) {
+	for _, auth := range []bool{false, true} {
+		t.Chdir(t.TempDir())
+		if err := NewGenerator().createConfigFiles(auth); err != nil {
+			t.Fatal(err)
+		}
+		b, _ := os.ReadFile("config/config.yaml")
+		want := "  auth: false"
+		if auth {
+			want = "  auth: true"
+		}
+		if !strings.Contains(string(b), want) || !strings.Contains(string(b), "  demo: false") {
+			t.Fatalf("auth=%v: unexpected routes config:\n%s", auth, b)
+		}
+	}
+}

@@ -710,7 +710,7 @@ func (g *Generator) CreateNewApp(appName, module, frontend string, includeAuth b
 	}
 
 	// Create config files
-	if err := g.createConfigFiles(); err != nil {
+	if err := g.createConfigFiles(includeAuth); err != nil {
 		return fmt.Errorf("failed to create config files: %w", err)
 	}
 
@@ -880,7 +880,7 @@ func (g *Generator) setupFinFrontend() error {
 }
 
 // createConfigFiles creates default application configuration files
-func (g *Generator) createConfigFiles() error {
+func (g *Generator) createConfigFiles(includeAuth bool) error {
 	// Ensure config directory exists
 	if err := os.MkdirAll("config", 0755); err != nil {
 		return err
@@ -912,6 +912,12 @@ log:
   level: "debug"
   format: "json"
   output: "stdout"
+
+# Built-in API routes (off unless enabled)
+routes:
+  auth: __AUTH__   # /api/v1/auth/* incl. open registration
+  demo: false      # placeholder /api/v1/{users,admin,posts} examples
 `
+	content = strings.Replace(content, "__AUTH__", fmt.Sprint(includeAuth), 1)
 	return os.WriteFile("config/config.yaml", []byte(content), 0644)
 }
